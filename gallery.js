@@ -1,6 +1,7 @@
 // Gallery of zoomable images. Tiles are served by STScI (NASA's Roman Space Telescope first images, Dec 2026).
 // Credit: NASA, STScI, Caltech/IPAC.
-// margins = [left, top, right, bottom] as fractions of image WIDTH, used if automatic edge detection is unavailable.
+// margins = [left, top, right, bottom] as fractions of image WIDTH: crops the black jagged mosaic edges.
+// (STScI tiles have no CORS, so automatic edge detection falls back to these values.)
 window.GALLERY = [
   {
     id: "orion",
@@ -11,7 +12,7 @@ window.GALLERY = [
     },
     dzi: { url: "https://stsci-opo.org/STScI-01M8PTVR3M16AVNEX6S6D1HV45/manifest_files/",
            format: "jpg", overlap: 1, tileSize: 256, width: 55320, height: 57844 },
-    margins: [0.015, 0.01, 0.035, 0.05]
+    margins: [0.025, 0.055, 0.035, 0.12]
   },
   {
     id: "carina",
@@ -22,7 +23,7 @@ window.GALLERY = [
     },
     dzi: { url: "https://stsci-opo.org/STScI-01M8T3MQVVB82KNJ2RBHKEM0ND/manifest_files/",
            format: "jpg", overlap: 1, tileSize: 256, width: 45680, height: 28406 },
-    margins: [0.01, 0.01, 0.01, 0.01]
+    margins: [0.075, 0.01, 0.075, 0.01]
   },
   {
     id: "milkyway",
@@ -33,7 +34,7 @@ window.GALLERY = [
     },
     dzi: { url: "https://stsci-opo.org/STScI-01M8S7KHFSSGZG3Y26GBBRKDS8/manifest_files/",
            format: "jpg", overlap: 1, tileSize: 256, width: 97501, height: 107819 },
-    margins: [0.02, 0.02, 0.02, 0.02]
+    margins: [0.055, 0.025, 0.06, 0.03]
   },
   {
     id: "lmc",
@@ -44,7 +45,7 @@ window.GALLERY = [
     },
     dzi: { url: "https://stsci-opo.org/STScI-01M84PD57MCHYM3B4JF4878WPS/manifest_files/",
            format: "jpg", overlap: 1, tileSize: 256, width: 52205, height: 31171 },
-    margins: [0.01, 0.01, 0.01, 0.01]
+    margins: [0.06, 0.06, 0.06, 0.14]
   },
   {
     id: "fornax",
@@ -55,7 +56,7 @@ window.GALLERY = [
     },
     dzi: { url: "https://stsci-opo.org/STScI-01M89HW1PJ88FH3T7X9EATNR95/manifest_files/",
            format: "png", overlap: 1, tileSize: 256, width: 30237, height: 19976 },
-    margins: [0.01, 0.01, 0.01, 0.01]
+    margins: [0.005, 0.105, 0.005, 0.115]
   }
 ];
 
