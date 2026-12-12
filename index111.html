@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Space Wallpapers · Космічні шпалери</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Zoomable NASA space images as a live desktop wallpaper for Windows and Mac.">
+<style>
+  :root {
+    --bg: #07080d; --panel: #10131c; --panel2: #161a26; --line: #252b3b;
+    --text: #e8ebf3; --muted: #9aa3b8; --accent: #f2a65a; --accent2: #7aa7ff; --ok: #5fd39a; --warn: #ffb35c;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(122,167,255,.12), transparent 60%),
+      radial-gradient(900px 500px at -10% 30%, rgba(242,166,90,.10), transparent 60%); }
+  a { color: var(--accent2); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  h1 { font-size: clamp(26px, 4vw, 40px); line-height: 1.15; margin: 8px 0 8px; letter-spacing: -.01em; }
+  .lead { color: var(--muted); max-width: 680px; margin: 0; }
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; flex: none; }
+  .lang button { background: none; color: var(--muted); border: 0; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 14px; }
+  .lang button.on { background: var(--panel2); color: var(--text); }
+
+  .step { margin-top: 36px; }
+  .step-title { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; margin-bottom: 14px; }
+  .num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 14px;
+    background: var(--panel2); border: 1px solid var(--line); color: var(--accent); flex: none; }
+
+  .os { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); gap: 12px; }
+  .os button { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-radius: var(--radius);
+    background: var(--panel); border: 1.5px solid var(--line); color: var(--text); font: inherit; font-size: 17px;
+    cursor: pointer; text-align: left; transition: border-color .15s, background .15s; }
+  .os button:hover { border-color: #3a4360; }
+  .os button.on { border-color: var(--accent); background: #1a1712; }
+  .os svg { width: 28px; height: 28px; flex: none; }
+  .os small { display: block; color: var(--muted); font-size: 13px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+  .card { position: relative; border-radius: var(--radius); overflow: hidden; background: var(--panel);
+    border: 1.5px solid var(--line); cursor: pointer; transition: border-color .15s, transform .15s; display: flex; flex-direction: column; }
+  .card:hover { border-color: #3a4360; transform: translateY(-2px); }
+  .card.on { border-color: var(--accent); }
+  .card.on::after { content: "✓"; position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent); color: #000; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .thumb { aspect-ratio: 16 / 10; background: #000; display: block; width: 100%; object-fit: cover; }
+  canvas.thumb { width: 100%; }
+  .card .body { padding: 10px 12px 12px; }
+  .card h3 { margin: 0 0 4px; font-size: 15.5px; }
+  .card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+  .card.custom .thumb { display: grid; place-items: center; color: var(--muted); font-size: 40px;
+    background: repeating-linear-gradient(45deg, #0d1018, #0d1018 10px, #11151f 10px, #11151f 20px); }
+  .card.custom img.thumb { display: block; }
+  input[type=file] { display: none; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 4px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 10px; border: 0;
+    font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn.primary { background: var(--accent); color: #1a0f02; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  ol.how { margin: 14px 0 0; padding-left: 22px; color: var(--text); }
+  ol.how li { margin: 6px 0; }
+  ol.how li span.muted, .muted { color: var(--muted); }
+  .note { margin-top: 14px; padding: 10px 14px; border-radius: 10px; font-size: 14px; }
+  .note.warn { background: rgba(255,179,92,.08); border: 1px solid rgba(255,179,92,.3); color: #ffd7a8; }
+  .note.info { background: rgba(122,167,255,.07); border: 1px solid rgba(122,167,255,.25); color: #c9d8ff; }
+  .placeholder { color: var(--muted); }
+  kbd { background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font-size: 13px; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0;
+    background: var(--panel2); border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; transition: .25s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  .flow { display: grid; gap: 12px; }
+  .row { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+  .row > div { min-width: 0; }
+  .row .n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    background: rgba(242,166,90,.12); color: var(--accent); border: 1px solid rgba(242,166,90,.35); margin-top: 2px; }
+  .row .n.auto { background: rgba(95,211,154,.1); color: var(--ok); border-color: rgba(95,211,154,.35); }
+  .row p { margin: 4px 0 8px; }
+  .tag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; }
+  .tag.you { background: rgba(242,166,90,.14); color: var(--accent); }
+  .tag.auto { background: rgba(95,211,154,.12); color: var(--ok); }
+  .btn.small { padding: 7px 12px; font-size: 14px; }
+  .cmd { background: #05060a; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .cmd-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--line);
+    background: #0b0d14; font-size: 13px; color: var(--muted); }
+  .cmd pre { margin: 0; padding: 14px 16px; font: 14px/1.6 Consolas, "Cascadia Mono", Menlo, monospace; color: #f2c27a; white-space: pre-wrap; word-break: break-all; }
+  details { margin-top: 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; }
+  details summary { cursor: pointer; color: var(--accent2); font-size: 14.5px; }
+  details ol.how { font-size: 14.5px; }
+  .result { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: rgba(95,211,154,.07);
+    border: 1px solid rgba(95,211,154,.3); color: #bfeed6; font-size: 14.5px; }
+  .fallback { margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .mode-tabs { display: inline-flex; gap: 4px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .mode-tabs button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 17px; font-weight: 600;
+    padding: 6px 14px; border-radius: 9px; cursor: pointer; transition: background .15s, color .15s; }
+  .mode-tabs button:hover { color: var(--text); }
+  .mode-tabs button.on { background: var(--panel2); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
+  .mode-tabs button[data-mode=fast]::before { content: "⚡ "; }
+  @media (max-width: 560px) { .os { grid-template-columns: 1fr; } header { flex-direction: column-reverse; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 data-i18n="title"></h1>
+      <p class="lead" data-i18n="lead"></p>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button data-lang="uk">UA</button><button data-lang="en">EN</button>
+    </div>
+  </header>
+
+  <section class="step">
+    <div class="step-title"><span class="num">1</span><span data-i18n="s1"></span></div>
+    <div class="os">
+      <button data-os="win">
+        <svg viewBox="0 0 24 24" fill="#7aa7ff"><path d="M3 5.5 10.5 4.5v7H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>
+        <span>Windows<small data-i18n="winApp"></small></span>
+      </button>
+      <button data-os="mac">
+        <svg viewBox="0 0 24 24" fill="#e8ebf3"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7 2-1.1 2.8-2.3c.9-1.3 1.2-2.5 1.2-2.6 0 0-2.4-.9-2.4-3.7zM14.1 5.6c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg>
+        <span>macOS<small data-i18n="macApp"></small></span>
+      </button>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="step-title"><span class="num">2</span><span data-i18n="s2"></span></div>
+    <div class="grid" id="grid"></div>
+    <input type="file" id="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+  </section>
+
+  <section class="step">
+    <div class="step-title"><span class="num">3</span><div class="mode-tabs" role="tablist"><button data-mode="basic" role="tab" data-i18n="mBasic"></button><button data-mode="fast" role="tab" data-i18n="mFast"></button></div></div>
+    <div class="panel" id="panel"></div>
+  </section>
+
+  <footer>
+    <span data-i18n="credit"></span>
+    · <a href="https://science.nasa.gov/mission/roman-space-telescope/first-images/" target="_blank" rel="noopener">NASA Roman first images</a>
+    · <span data-i18n="tech"></span>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="gallery.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function () {
+  var LIVELY_URL = "https://apps.microsoft.com/detail/9ntm2qc6qws7";
+  var PLASH_URL = "https://apps.apple.com/app/plash/id1494023538";
+
+  var I18N = {
+    uk: {
+      title: "Космічні шпалери, які можна наближати",
+      lead: "Знімки телескопа NASA Roman на мільярди пікселів прямо на вашому робочому столі. Клацайте по вільному місці, щоб наблизитися до окремих зірок, туманностей і галактик.",
+      s1: "Ваш комп'ютер", s2: "Виберіть знімок", s3: "Встановіть",
+      winApp: "через Lively Wallpaper", macApp: "через Plash",
+      custom: "Своє фото", customDesc: "JPG, PNG або WebP, бажано від 4000 пікселів завширшки і до 40 МБ",
+      badFormat: "Цей формат не підтримується. Збережіть зображення як JPG, PNG або WebP і спробуйте ще раз.",
+      pickFirst: "Спочатку виберіть систему і знімок.",
+      pickImg: "Виберіть знімок вище.",
+      preview: "Переглянути",
+      winDl: "Завантажити для Lively", macAdd: "Додати в Plash", macDl: "Завантажити файл шпалер", copy: "Скопіювати посилання",
+      copied: "Посилання скопійовано",
+      winSteps: [
+        "Один раз встановіть <b>Lively Wallpaper</b>, безкоштовно: <a href='" + LIVELY_URL + "' target='_blank' rel='noopener'>Microsoft Store</a>.",
+        "Натисніть «Завантажити для Lively» і перетягніть завантажений <b>.zip</b> у вікно Lively. Шпалери з'являться в бібліотеці, клацніть по них, щоб встановити.",
+        "У Lively відкрийте <b>⚙ Settings → Wallpaper → Wallpaper Input</b> і виберіть <b>Mouse</b>.",
+        "Згорніть вікна (<kbd>Win</kbd>+<kbd>D</kbd>) і клацайте по вільному місці робочого столу."
+      ],
+      winAlt: "Не вийшло з .zip? У Lively натисніть <b>+</b> і вставте скопійоване посилання.",
+      winWarn: "Справжній Lively безкоштовний, його видавець — <b>rocksdanister</b>. Якщо програма просить оформити підписку, це підробка: видаліть її.",
+      macSteps: [
+        "Один раз встановіть <b>Plash</b>, безкоштовно: <a href='" + PLASH_URL + "' target='_blank' rel='noopener'>Mac App Store</a>.",
+        "Натисніть «Додати в Plash» і дозвольте браузеру відкрити Plash.",
+        "В іконці Plash у рядку меню ввімкніть <b>Browsing Mode</b>, щоб наближати колесом, трекпадом або кліком. Коли закінчите, вимкніть, щоб знову клацати по іконках."
+      ],
+      macCustomSteps: [
+        "Один раз встановіть <b>Plash</b>, безкоштовно: <a href='" + PLASH_URL + "' target='_blank' rel='noopener'>Mac App Store</a>.",
+        "Натисніть «Завантажити файл шпалер» і покладіть файл у постійну папку.",
+        "У Plash виберіть <b>Add Website</b> і вкажіть цей локальний файл.",
+        "Увімкніть <b>Browsing Mode</b> в іконці Plash, щоб наближати."
+      ],
+      customNote: "Ваше фото не завантажується в інтернет: файл шпалер збирається прямо у вашому браузері. Найкраще підходять знімки від 4000 пікселів завширшки.",
+      small: "Фото досить маленьке ({w}×{h}), тож сильно наблизити його не вийде.",
+      big: "Фото дуже велике ({mb} МБ). Шпалери можуть працювати повільно.",
+      controls: "<b>Керування:</b> клік — наблизити · подвійний клік — віддалити · перетягування — рухати · затиснути — весь знімок.",
+      credit: "Знімки: NASA, STScI, Caltech/IPAC.",
+      tech: "Потрібен інтернет: фрагменти знімків підвантажуються з сервера NASA/STScI."
+    },
+    en: {
+      title: "Space wallpapers you can zoom into",
+      lead: "Billion-pixel images from NASA's Roman Space Telescope, right on your desktop. Click any empty spot to zoom in on single stars, nebulae and galaxies.",
+      s1: "Your computer", s2: "Choose an image", s3: "Install",
+      winApp: "with Lively Wallpaper", macApp: "with Plash",
+      custom: "Your own photo", customDesc: "JPG, PNG or WebP, ideally 4000 px wide or more and up to 40 MB",
+      badFormat: "This format isn't supported. Save the image as JPG, PNG or WebP and try again.",
+      pickFirst: "First choose your system and an image.",
+      pickImg: "Choose an image above.",
+      preview: "Preview",
+      winDl: "Download for Lively", macAdd: "Add to Plash", macDl: "Download wallpaper file", copy: "Copy link",
+      copied: "Link copied",
+      winSteps: [
+        "Install <b>Lively Wallpaper</b> once, free: <a href='" + LIVELY_URL + "' target='_blank' rel='noopener'>Microsoft Store</a>.",
+        "Click “Download for Lively” and drag the downloaded <b>.zip</b> into the Lively window. It appears in your library; click it to apply.",
+        "In Lively open <b>⚙ Settings → Wallpaper → Wallpaper Input</b> and choose <b>Mouse</b>.",
+        "Minimise windows (<kbd>Win</kbd>+<kbd>D</kbd>) and click any empty spot on the desktop."
+      ],
+      winAlt: "The .zip didn't work? In Lively press <b>+</b> and paste the copied link.",
+      winWarn: "The real Lively is free and published by <b>rocksdanister</b>. If an app asks you for a subscription, it's a fake: uninstall it.",
+      macSteps: [
+        "Install <b>Plash</b> once, free: <a href='" + PLASH_URL + "' target='_blank' rel='noopener'>Mac App Store</a>.",
+        "Click “Add to Plash” and allow your browser to open Plash.",
+        "In the Plash menu bar icon turn on <b>Browsing Mode</b> to zoom with the wheel, trackpad or a click. Turn it off afterwards to use your desktop icons again."
+      ],
+      macCustomSteps: [
+        "Install <b>Plash</b> once, free: <a href='" + PLASH_URL + "' target='_blank' rel='noopener'>Mac App Store</a>.",
+        "Click “Download wallpaper file” and keep the file in a permanent folder.",
+        "In Plash choose <b>Add Website</b> and pick that local file.",
+        "Turn on <b>Browsing Mode</b> in the Plash icon to zoom."
+      ],
+      customNote: "Your photo is not uploaded anywhere: the wallpaper file is built right in your browser. Photos 4000 px wide or more work best.",
+      small: "This photo is fairly small ({w}×{h}), so it won't zoom very far.",
+      big: "This photo is very large ({mb} MB). The wallpaper may be slow.",
+      controls: "<b>Controls:</b> click to zoom in · double-click to zoom out · drag to move · hold for the whole image.",
+      credit: "Images: NASA, STScI, Caltech/IPAC.",
+      tech: "Needs internet: image tiles stream from NASA/STScI servers."
+    }
+  };
+
+
+  var MAC_STORE = "macappstore://apps.apple.com/app/id1494023538";
+  var EXTRA = {
+    uk: {
+      mBasic: "Встановлення", mFast: "Швидке встановлення",
+      fastNoCustom: "Швидке встановлення працює лише для 5 знімків з галереї. Для свого фото скористайтеся звичайним встановленням.",
+      toBasic: "Перейти до звичайного встановлення",
+      winCmdTitle: "Скопіюйте команду",
+      winRun: "Натисніть <kbd>Win</kbd>, введіть <b>PowerShell</b>, відкрийте його, вставте команду (<kbd>Ctrl</kbd>+<kbd>V</kbd>) і натисніть <kbd>Enter</kbd>",
+      winAuto: "Lively встановиться (якщо його ще немає), шпалери завантажаться, з'являться на робочому столі, а керування мишею ввімкнеться",
+      winDone: "Готово: згорніть вікна (<kbd>Win</kbd>+<kbd>D</kbd>) і клацайте по вільному місці робочого столу, щоб наближати.",
+      whatDoes: "Що робить команда?",
+      whatList: [
+        "Якщо <b>Lively Wallpaper</b> ще не встановлений, встановлює справжній Lively від rocksdanister через вбудований у Windows менеджер програм winget.",
+        "Завантажує вибрані шпалери з цього сайту в бібліотеку Lively.",
+        "Робить резервні копії налаштувань Lively, ставить шпалери на робочий стіл і вмикає керування мишею (<b>Wallpaper Input → Mouse</b>).",
+        "Перезапускає Lively. Більше нічого на комп'ютері не змінює."
+      ],
+      viewScript: "Переглянути повний текст скрипта",
+      noCmd: "Не хочете запускати команди?",
+      noCmdDo: "Завантажте пакет для Lively і перетягніть його у вікно програми.",
+      you: "ви", auto: "автоматично", once: "один раз",
+      copyCmd: "Скопіювати", cmdCopied: "Команду скопійовано",
+      macInstall: "Встановити Plash з App Store", macStep1: "Встановіть Plash", macStep2: "Додайте шпалери", macStep2c: "Завантажте файл шпалер і додайте його в Plash: <b>Add Website</b> → виберіть цей файл",
+      macStep3: "Увімкніть наближення", macOn: "Увімкнути Browsing Mode", macOff: "Вимкнути (повернути іконки)",
+      macToggleNote: "Обидві кнопки перемикають один і той самий режим. Поки Browsing Mode увімкнений, на іконки робочого столу клацнути не можна.",
+      macDone: "Готово: наближайте колесом, трекпадом (щипок) або кліком."
+    },
+    en: {
+      mBasic: "Install", mFast: "Fast Install",
+      fastNoCustom: "Fast Install works only for the 5 gallery images. For your own photo use the regular install.",
+      toBasic: "Switch to regular install",
+      winCmdTitle: "Copy the command",
+      winRun: "Press <kbd>Win</kbd>, type <b>PowerShell</b>, open it, paste the command (<kbd>Ctrl</kbd>+<kbd>V</kbd>) and press <kbd>Enter</kbd>",
+      winAuto: "Lively gets installed (if needed), the wallpaper is downloaded and applied, and mouse control is switched on",
+      winDone: "Done: minimise windows (<kbd>Win</kbd>+<kbd>D</kbd>) and click an empty spot on the desktop to zoom in.",
+      whatDoes: "What does the command do?",
+      whatList: [
+        "If <b>Lively Wallpaper</b> is not installed, installs the real Lively by rocksdanister with winget, the package manager built into Windows.",
+        "Downloads the chosen wallpaper from this site into Lively's library.",
+        "Backs up Lively's settings, applies the wallpaper and turns on mouse control (<b>Wallpaper Input → Mouse</b>).",
+        "Restarts Lively. Nothing else on your computer is changed."
+      ],
+      viewScript: "View the full script",
+      noCmd: "Rather not run commands?",
+      noCmdDo: "Download the Lively package and drag it into the Lively window.",
+      you: "you", auto: "automatic", once: "once",
+      copyCmd: "Copy", cmdCopied: "Command copied",
+      macInstall: "Get Plash from the App Store", macStep1: "Install Plash", macStep2: "Add the wallpaper", macStep2c: "Download the wallpaper file and add it in Plash: <b>Add Website</b> → pick that file",
+      macStep3: "Turn on zooming", macOn: "Turn on Browsing Mode", macOff: "Turn off (desktop icons back)",
+      macToggleNote: "Both buttons toggle the same mode. While Browsing Mode is on, desktop icons can't be clicked.",
+      macDone: "Done: zoom with the wheel, trackpad (pinch) or a click."
+    }
+  };
+  Object.keys(EXTRA).forEach(function (l) { Object.keys(EXTRA[l]).forEach(function (k) { I18N[l][k] = EXTRA[l][k]; }); });
+
+  var state = { lang: "uk", os: null, sel: null, custom: null, mode: "basic" };
+  try { state.lang = localStorage.getItem("sw-lang") || ((navigator.language || "").slice(0, 2) === "uk" ? "uk" : "en"); } catch (e) {}
+  var ua = navigator.userAgent;
+  state.os = /Mac OS X|Macintosh/.test(ua) && !/iPhone|iPad/.test(ua) ? "mac" : (/Windows/.test(ua) ? "win" : null);
+
+  function t(k) { return I18N[state.lang][k]; }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function toast(msg) { var el = $("#toast"); el.textContent = msg; el.classList.add("show"); setTimeout(function () { el.classList.remove("show"); }, 1800); }
+
+  // ---------- thumbnails from deep-zoom tiles ----------
+  function drawThumb(canvas, d) {
+    var L = DZI_UTIL.levelFor(d, 512);
+    canvas.width = L.w; canvas.height = L.h;
+    var ctx = canvas.getContext("2d");
+    var nx = Math.ceil(L.w / d.tileSize), ny = Math.ceil(L.h / d.tileSize);
+    for (var x = 0; x < nx; x++) for (var y = 0; y < ny; y++) (function (x, y) {
+      var img = new Image();
+      img.onload = function () {
+        ctx.drawImage(img, x * d.tileSize - (x ? d.overlap : 0), y * d.tileSize - (y ? d.overlap : 0));
+      };
+      img.src = DZI_UTIL.tileUrl(d, L.level, x, y);
+    })(x, y);
+  }
+
+  function buildGrid() {
+    var grid = $("#grid");
+    grid.innerHTML = "";
+    GALLERY.forEach(function (g) {
+      var c = document.createElement("div");
+      c.className = "card"; c.dataset.id = g.id; c.tabIndex = 0;
+      var cv = document.createElement("canvas"); cv.className = "thumb";
+      c.appendChild(cv);
+      var b = document.createElement("div"); b.className = "body";
+      b.innerHTML = "<h3>" + esc(g.title[state.lang]) + "</h3><p>" + esc(g.desc[state.lang]) + "</p>";
+      c.appendChild(b);
+      grid.appendChild(c);
+      drawThumb(cv, g.dzi);
+    });
+    var cu = document.createElement("div");
+    cu.className = "card custom"; cu.dataset.id = "custom"; cu.tabIndex = 0;
+    cu.innerHTML = (state.custom
+        ? "<img class='thumb' src='" + state.custom.thumb + "' alt=''>"
+        : "<div class='thumb'>＋</div>") +
+      "<div class='body'><h3>" + esc(t("custom")) + "</h3><p>" +
+      esc(state.custom ? state.custom.name : t("customDesc")) + "</p></div>";
+    grid.appendChild(cu);
+    $$(".card", grid).forEach(function (c) {
+      var pick = function () {
+        if (c.dataset.id === "custom") { $("#file").click(); return; }
+        state.sel = c.dataset.id; render();
+      };
+      c.addEventListener("click", pick);
+      c.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+    });
+    markSelected();
+  }
+  function markSelected() { $$(".card").forEach(function (c) { c.classList.toggle("on", c.dataset.id === state.sel); }); }
+
+  // ---------- custom photo ----------
+  $("#file").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    if (!/\.(jpe?g|png|webp)$/i.test(f.name) && !/^image\/(jpeg|png|webp)$/.test(f.type)) { alert(t("badFormat")); this.value = ""; return; }
+    var rd = new FileReader();
+    rd.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var s = 480 / Math.max(img.naturalWidth, img.naturalHeight);
+        var cv = document.createElement("canvas");
+        cv.width = Math.round(img.naturalWidth * s); cv.height = Math.round(img.naturalHeight * s);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        state.custom = { name: f.name, data: rd.result, w: img.naturalWidth, h: img.naturalHeight,
+                         size: f.size, thumb: cv.toDataURL("image/jpeg", 0.85) };
+        state.sel = "custom";
+        buildGrid(); render();
+      };
+      img.onerror = function () { alert(t("badFormat")); };
+      img.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+    this.value = "";
+  });
+
+  // ---------- wallpaper building ----------
+  function selectedConfig() {
+    if (state.sel === "custom" && state.custom) {
+      var base = state.custom.name.replace(/\.[^.]+$/, "");
+      return { title: { uk: base, en: base }, image: state.custom.data, margins: [0, 0, 0, 0], lang: state.lang };
+    }
+    var g = GALLERY.filter(function (x) { return x.id === state.sel; })[0];
+    return g ? { title: g.title, dzi: g.dzi, margins: g.margins, lang: state.lang } : null;
+  }
+  function selectedTitle() {
+    var c = selectedConfig(); return c ? (c.title[state.lang] || c.title.en) : "";
+  }
+  function safeName(s) { return s.replace(/[^\p{L}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim() || "Space Wallpaper"; }
+  function hostedUrl() {
+    var u = new URL("viewer.html", location.href);
+    u.searchParams.set("img", state.sel); u.searchParams.set("lang", state.lang);
+    return u.toString();
+  }
+
+  var viewerSrc = null;
+  function getViewerSource() {
+    if (viewerSrc) return Promise.resolve(viewerSrc);
+    return fetch("viewer.html", { cache: "no-cache" }).then(function (r) {
+      if (!r.ok) throw new Error("viewer.html " + r.status);
+      return r.text();
+    }).then(function (s) { viewerSrc = s; return s; });
+  }
+  function standaloneHtml(cfg) {
+    return getViewerSource().then(function (src) {
+      var json = JSON.stringify(cfg).replace(/</g, "\\u003c");
+      var out = src.replace(/<script id="wp-config">[\s\S]*?<\/script>/,
+        function () { return '<script id="wp-config">window.WP_CONFIG = ' + json + ';<\/script>'; });
+      out = out.replace(/<!-- WP-GALLERY -->[\s\S]*?<!-- \/WP-GALLERY -->/, "");
+      return out;
+    });
+  }
+  function download(blob, name) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+  }
+  function dataUrlToBlob(d) {
+    var parts = d.split(","), bin = atob(parts[1]), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: parts[0].split(":")[1].split(";")[0] });
+  }
+
+  function thumbBlob() {
+    // Custom photos have a local thumbnail; gallery thumbnails are cross-origin and may not be exportable.
+    if (state.sel === "custom" && state.custom) return Promise.resolve(dataUrlToBlob(state.custom.thumb));
+    var cv = $(".card[data-id='" + state.sel + "'] canvas");
+    return new Promise(function (res) {
+      try { cv.toBlob(function (b) { res(b); }, "image/jpeg", 0.85); } catch (e) { res(null); }
+    });
+  }
+
+  function downloadLively(btn) {
+    var cfg = selectedConfig(), title = selectedTitle();
+    btn.disabled = true;
+    Promise.all([standaloneHtml(cfg), thumbBlob()]).then(function (r) {
+      var zip = new JSZip();
+      var info = {
+        AppVersion: "1.0.0.0", Title: title,
+        Thumbnail: r[1] ? "thumbnail.jpg" : null, Preview: null,
+        Desc: state.sel === "custom" ? "" : (GALLERY.filter(function (x) { return x.id === state.sel; })[0].desc[state.lang]),
+        Author: state.sel === "custom" ? "" : "NASA, STScI, Caltech/IPAC",
+        License: null, Contact: state.sel === "custom" ? null : "https://science.nasa.gov/mission/roman-space-telescope/first-images/",
+        Type: 1, FileName: "index.html", Arguments: null, IsAbsolutePath: false
+      };
+      zip.file("LivelyInfo.json", JSON.stringify(info, null, 2));
+      zip.file("index.html", r[0]);
+      if (r[1]) zip.file("thumbnail.jpg", r[1]);
+      return zip.generateAsync({ type: "blob" });
+    }).then(function (blob) {
+      download(blob, safeName(title) + " - Lively.zip");
+    }).catch(function (e) { alert("Error: " + e.message); })
+      .then(function () { btn.disabled = false; });
+  }
+
+  function downloadHtml(btn) {
+    var cfg = selectedConfig(), title = selectedTitle();
+    btn.disabled = true;
+    standaloneHtml(cfg).then(function (html) {
+      download(new Blob([html], { type: "text/html" }), safeName(title) + " Wallpaper.html");
+    }).catch(function (e) { alert("Error: " + e.message); })
+      .then(function () { btn.disabled = false; });
+  }
+
+  function openPreview() {
+    if (state.sel !== "custom") { window.open(hostedUrl(), "_blank", "noopener"); return; }
+    var w = window.open("", "_blank");
+    standaloneHtml(selectedConfig()).then(function (html) {
+      var url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+      if (w) w.location = url; else window.open(url, "_blank");
+    });
+  }
+
+  function copyLink() {
+    var u = hostedUrl();
+    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(
+      function () { toast(t("copied")); },
+      function () { prompt("", u); });
+  }
+
+  // ---------- render ----------
+  function list(items) { return "<ol class='how'>" + items.map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ol>"; }
+
+  function render() {
+    document.documentElement.lang = state.lang;
+    $$("[data-i18n]").forEach(function (el) { el.innerHTML = t(el.dataset.i18n); });
+    $$(".lang button").forEach(function (b) { b.classList.toggle("on", b.dataset.lang === state.lang); });
+    $$(".os button").forEach(function (b) { b.classList.toggle("on", b.dataset.os === state.os); });
+    markSelected();
+    $$(".mode-tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.mode === state.mode); b.setAttribute("aria-selected", b.dataset.mode === state.mode); });
+
+    var p = $("#panel");
+    if (!state.os || !state.sel) { p.innerHTML = "<p class='placeholder'>" + esc(state.os ? t("pickImg") : t("pickFirst")) + "</p>"; return; }
+    var custom = state.sel === "custom";
+    var h = "<h3 style='margin:0 0 14px'>" + esc(selectedTitle()) + "</h3>";
+    function row(n, body, auto) {
+      return "<div class='row'><div class='n" + (auto ? " auto" : "") + "'>" + n + "</div><div>" + body + "</div></div>";
+    }
+    function tag(k) { return " <span class='tag " + (k === "auto" ? "auto" : "you") + "'>" + esc(t(k)) + "</span>"; }
+    var prev = "<button class='btn ghost' id='aPrev'>👁 " + esc(t("preview")) + "</button>";
+
+    var fast = state.mode === "fast";
+    if (!fast) {
+      h += "<div class='actions'>";
+      if (state.os === "win") {
+        h += "<button class='btn primary' id='aMain'>⬇ " + esc(t("winDl")) + "</button>";
+        if (!custom) h += "<button class='btn ghost' id='aCopy'>🔗 " + esc(t("copy")) + "</button>";
+      } else if (custom) {
+        h += "<button class='btn primary' id='aMain'>⬇ " + esc(t("macDl")) + "</button>";
+      } else {
+        h += "<a class='btn primary' id='aPlash' href='plash:add?url=" + encodeURIComponent(hostedUrl()) +
+             "&title=" + encodeURIComponent(selectedTitle()) + "'>＋ " + esc(t("macAdd")) + "</a>";
+      }
+      h += prev + "</div>";
+      if (state.os === "win") {
+        h += list(t("winSteps"));
+        if (!custom) h += "<div class='note info'>" + t("winAlt") + "</div>";
+        h += "<div class='note warn'>" + t("winWarn") + "</div>";
+      } else {
+        h += list(custom ? t("macCustomSteps") : t("macSteps"));
+      }
+    } else if (state.os === "win" && !custom) {
+      var cmd = "$img='" + state.sel + "'; irm " + new URL("install.ps1", location.href).toString() + " | iex";
+      h += "<div class='flow'>";
+      h += row("1", "<p>" + esc(t("winCmdTitle")) + tag("you") + "</p>" +
+        "<div class='cmd'><div class='cmd-head'><span>PowerShell</span><button class='btn ghost small' id='aCopyCmd'>📋 " + esc(t("copyCmd")) + "</button></div>" +
+        "<pre id='cmdText'>" + esc(cmd) + "</pre></div>" +
+        "<details><summary>" + esc(t("whatDoes")) + "</summary>" + list(t("whatList")) +
+        "<p style='margin:6px 0 4px;font-size:14px'><a href='install.ps1' target='_blank' rel='noopener'>" + esc(t("viewScript")) + "</a></p></details>");
+      h += row("2", "<p>" + t("winRun") + tag("you") + "</p>");
+      h += row("✓", "<p>" + esc(t("winAuto")) + tag("auto") + "</p>", true);
+      h += "</div>";
+      h += "<div class='result'>" + t("winDone") + "</div>";
+      h += "<div class='actions' style='margin-top:14px'>" + prev + "</div>";
+      h += "<p class='fallback'>" + esc(t("noCmd")) + " <a href='#' id='aMain'>" + esc(t("noCmdDo")) + "</a></p>";
+      h += "<div class='note warn'>" + t("winWarn") + "</div>";
+    } else if (state.os === "win") {
+      h += "<div class='note info' style='margin-top:0'>" + esc(t("fastNoCustom")) + "</div>";
+      h += "<div class='actions' style='margin-top:14px'><button class='btn primary' id='aToBasic'>" + esc(t("toBasic")) + "</button>" + prev + "</div>";
+    } else {
+      h += "<div class='flow'>";
+      h += row("1", "<p>" + esc(t("macStep1")) + tag("you") + " <span class='muted' style='font-size:14px'>(" + esc(t("once")) + ")</span></p>" +
+        "<a class='btn ghost' href='" + MAC_STORE + "'>⬇ " + esc(t("macInstall")) + "</a>");
+      if (custom) {
+        h += row("2", "<p>" + t("macStep2c") + tag("you") + "</p><button class='btn primary' id='aMain'>⬇ " + esc(t("macDl")) + "</button>");
+      } else {
+        h += row("2", "<p>" + esc(t("macStep2")) + tag("you") + "</p><a class='btn primary' id='aPlash' href='plash:add?url=" +
+          encodeURIComponent(hostedUrl()) + "&title=" + encodeURIComponent(selectedTitle()) + "'>＋ " + esc(t("macAdd")) + "</a>");
+      }
+      h += row("3", "<p>" + esc(t("macStep3")) + tag("you") + "</p><div class='actions'>" +
+        "<a class='btn ghost' href='plash:toggle-browsing-mode'>🔍 " + esc(t("macOn")) + "</a>" +
+        "<a class='btn ghost' href='plash:toggle-browsing-mode'>🖱 " + esc(t("macOff")) + "</a></div>" +
+        "<p class='muted' style='font-size:14px;margin:6px 0 0'>" + esc(t("macToggleNote")) + "</p>");
+      h += "</div>";
+      h += "<div class='result'>" + esc(t("macDone")) + "</div>";
+      h += "<div class='actions' style='margin-top:14px'>" + prev + "</div>";
+    }
+    h += "<p class='muted' style='margin:14px 0 0;font-size:14px'>" + t("controls") + "</p>";
+    if (custom) {
+      h += "<div class='note info'>" + esc(t("customNote")) + "</div>";
+      if (Math.max(state.custom.w, state.custom.h) < 3000)
+        h += "<div class='note warn'>" + esc(t("small").replace("{w}", state.custom.w).replace("{h}", state.custom.h)) + "</div>";
+      if (state.custom.size > 40 * 1024 * 1024)
+        h += "<div class='note warn'>" + esc(t("big").replace("{mb}", Math.round(state.custom.size / 1048576))) + "</div>";
+    }
+    p.innerHTML = h;
+
+    var main = $("#aMain");
+    if (main) main.onclick = function (e) { e.preventDefault(); state.os === "win" ? downloadLively(main) : downloadHtml(main); };
+    if ($("#aCopyCmd")) $("#aCopyCmd").onclick = function () {
+      var txt = $("#cmdText").textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(
+        function () { toast(t("cmdCopied")); }, function () { prompt("", txt); });
+    };
+    if ($("#aCopy")) $("#aCopy").onclick = copyLink;
+    if ($("#aToBasic")) $("#aToBasic").onclick = function () { state.mode = "basic"; render(); };
+    $("#aPrev").onclick = openPreview;
+  }
+
+  $$(".lang button").forEach(function (b) {
+    b.onclick = function () {
+      state.lang = b.dataset.lang;
+      try { localStorage.setItem("sw-lang", state.lang); } catch (e) {}
+      buildGrid(); render();
+    };
+  });
+  $$(".os button").forEach(function (b) { b.onclick = function () { state.os = b.dataset.os; render(); }; });
+  $$(".mode-tabs button").forEach(function (b) { b.onclick = function () { state.mode = b.dataset.mode; render(); }; });
+
+  buildGrid(); render();
+})();
+</script>
+</body>
+</html>
