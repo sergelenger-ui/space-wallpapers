@@ -99,6 +99,12 @@
   .result { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: rgba(95,211,154,.07);
     border: 1px solid rgba(95,211,154,.3); color: #bfeed6; font-size: 14.5px; }
   .fallback { margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .mode-tabs { display: inline-flex; gap: 4px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .mode-tabs button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 17px; font-weight: 600;
+    padding: 6px 14px; border-radius: 9px; cursor: pointer; transition: background .15s, color .15s; }
+  .mode-tabs button:hover { color: var(--text); }
+  .mode-tabs button.on { background: var(--panel2); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
+  .mode-tabs button[data-mode=fast]::before { content: "⚡ "; }
   @media (max-width: 560px) { .os { grid-template-columns: 1fr; } header { flex-direction: column-reverse; } }
 </style>
 </head>
@@ -135,7 +141,7 @@
   </section>
 
   <section class="step">
-    <div class="step-title"><span class="num">3</span><span data-i18n="s3"></span></div>
+    <div class="step-title"><span class="num">3</span><div class="mode-tabs" role="tablist"><button data-mode="basic" role="tab" data-i18n="mBasic"></button><button data-mode="fast" role="tab" data-i18n="mFast"></button></div></div>
     <div class="panel" id="panel"></div>
   </section>
 
@@ -235,6 +241,9 @@
   var MAC_STORE = "macappstore://apps.apple.com/app/id1494023538";
   var EXTRA = {
     uk: {
+      mBasic: "Встановлення", mFast: "Швидке встановлення",
+      fastNoCustom: "Швидке встановлення працює лише для 5 знімків з галереї. Для свого фото скористайтеся звичайним встановленням.",
+      toBasic: "Перейти до звичайного встановлення",
       winCmdTitle: "Скопіюйте команду",
       winRun: "Натисніть <kbd>Win</kbd>, введіть <b>PowerShell</b>, відкрийте його, вставте команду (<kbd>Ctrl</kbd>+<kbd>V</kbd>) і натисніть <kbd>Enter</kbd>",
       winAuto: "Lively встановиться (якщо його ще немає), шпалери завантажаться, з'являться на робочому столі, а керування мишею ввімкнеться",
@@ -257,6 +266,9 @@
       macDone: "Готово: наближайте колесом, трекпадом (щипок) або кліком."
     },
     en: {
+      mBasic: "Install", mFast: "Fast Install",
+      fastNoCustom: "Fast Install works only for the 5 gallery images. For your own photo use the regular install.",
+      toBasic: "Switch to regular install",
       winCmdTitle: "Copy the command",
       winRun: "Press <kbd>Win</kbd>, type <b>PowerShell</b>, open it, paste the command (<kbd>Ctrl</kbd>+<kbd>V</kbd>) and press <kbd>Enter</kbd>",
       winAuto: "Lively gets installed (if needed), the wallpaper is downloaded and applied, and mouse control is switched on",
@@ -281,7 +293,7 @@
   };
   Object.keys(EXTRA).forEach(function (l) { Object.keys(EXTRA[l]).forEach(function (k) { I18N[l][k] = EXTRA[l][k]; }); });
 
-  var state = { lang: "uk", os: null, sel: null, custom: null };
+  var state = { lang: "uk", os: null, sel: null, custom: null, mode: "basic" };
   try { state.lang = localStorage.getItem("sw-lang") || ((navigator.language || "").slice(0, 2) === "uk" ? "uk" : "en"); } catch (e) {}
   var ua = navigator.userAgent;
   state.os = /Mac OS X|Macintosh/.test(ua) && !/iPhone|iPad/.test(ua) ? "mac" : (/Windows/.test(ua) ? "win" : null);
@@ -478,6 +490,7 @@
     $$(".lang button").forEach(function (b) { b.classList.toggle("on", b.dataset.lang === state.lang); });
     $$(".os button").forEach(function (b) { b.classList.toggle("on", b.dataset.os === state.os); });
     markSelected();
+    $$(".mode-tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.mode === state.mode); b.setAttribute("aria-selected", b.dataset.mode === state.mode); });
 
     var p = $("#panel");
     if (!state.os || !state.sel) { p.innerHTML = "<p class='placeholder'>" + esc(state.os ? t("pickImg") : t("pickFirst")) + "</p>"; return; }
@@ -489,7 +502,27 @@
     function tag(k) { return " <span class='tag " + (k === "auto" ? "auto" : "you") + "'>" + esc(t(k)) + "</span>"; }
     var prev = "<button class='btn ghost' id='aPrev'>👁 " + esc(t("preview")) + "</button>";
 
-    if (state.os === "win" && !custom) {
+    var fast = state.mode === "fast";
+    if (!fast) {
+      h += "<div class='actions'>";
+      if (state.os === "win") {
+        h += "<button class='btn primary' id='aMain'>⬇ " + esc(t("winDl")) + "</button>";
+        if (!custom) h += "<button class='btn ghost' id='aCopy'>🔗 " + esc(t("copy")) + "</button>";
+      } else if (custom) {
+        h += "<button class='btn primary' id='aMain'>⬇ " + esc(t("macDl")) + "</button>";
+      } else {
+        h += "<a class='btn primary' id='aPlash' href='plash:add?url=" + encodeURIComponent(hostedUrl()) +
+             "&title=" + encodeURIComponent(selectedTitle()) + "'>＋ " + esc(t("macAdd")) + "</a>";
+      }
+      h += prev + "</div>";
+      if (state.os === "win") {
+        h += list(t("winSteps"));
+        if (!custom) h += "<div class='note info'>" + t("winAlt") + "</div>";
+        h += "<div class='note warn'>" + t("winWarn") + "</div>";
+      } else {
+        h += list(custom ? t("macCustomSteps") : t("macSteps"));
+      }
+    } else if (state.os === "win" && !custom) {
       var cmd = "$img='" + state.sel + "'; irm " + new URL("install.ps1", location.href).toString() + " | iex";
       h += "<div class='flow'>";
       h += row("1", "<p>" + esc(t("winCmdTitle")) + tag("you") + "</p>" +
@@ -505,9 +538,8 @@
       h += "<p class='fallback'>" + esc(t("noCmd")) + " <a href='#' id='aMain'>" + esc(t("noCmdDo")) + "</a></p>";
       h += "<div class='note warn'>" + t("winWarn") + "</div>";
     } else if (state.os === "win") {
-      h += "<div class='actions'><button class='btn primary' id='aMain'>⬇ " + esc(t("winDl")) + "</button>" + prev + "</div>";
-      h += list(t("winSteps"));
-      h += "<div class='note warn'>" + t("winWarn") + "</div>";
+      h += "<div class='note info' style='margin-top:0'>" + esc(t("fastNoCustom")) + "</div>";
+      h += "<div class='actions' style='margin-top:14px'><button class='btn primary' id='aToBasic'>" + esc(t("toBasic")) + "</button>" + prev + "</div>";
     } else {
       h += "<div class='flow'>";
       h += row("1", "<p>" + esc(t("macStep1")) + tag("you") + " <span class='muted' style='font-size:14px'>(" + esc(t("once")) + ")</span></p>" +
@@ -543,6 +575,8 @@
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(
         function () { toast(t("cmdCopied")); }, function () { prompt("", txt); });
     };
+    if ($("#aCopy")) $("#aCopy").onclick = copyLink;
+    if ($("#aToBasic")) $("#aToBasic").onclick = function () { state.mode = "basic"; render(); };
     $("#aPrev").onclick = openPreview;
   }
 
@@ -554,6 +588,7 @@
     };
   });
   $$(".os button").forEach(function (b) { b.onclick = function () { state.os = b.dataset.os; render(); }; });
+  $$(".mode-tabs button").forEach(function (b) { b.onclick = function () { state.mode = b.dataset.mode; render(); }; });
 
   buildGrid(); render();
 })();
