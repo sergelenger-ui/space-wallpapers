@@ -6,7 +6,7 @@ Zoomable NASA space images as a live desktop wallpaper for **Windows** (Lively W
 
 ## 🇺🇦 Як користуватися
 
-1. 1. Відкрийте [сайт проєкту](https://sergelenger-ui.github.io/space-wallpapers/).
+1.Відкрийте [сайт проєкту](https://sergelenger-ui.github.io/space-wallpapers/).
 2. Виберіть **Windows** або **macOS**.
 3. Виберіть один із 5 знімків телескопа Roman або завантажте своє фото.
 4. Встановіть:
@@ -17,7 +17,7 @@ Zoomable NASA space images as a live desktop wallpaper for **Windows** (Lively W
 
 ## 🇬🇧 How to use
 
-1. 1. Open the [project site](https://sergelenger-ui.github.io/space-wallpapers/).
+1. Open the [project site](https://sergelenger-ui.github.io/space-wallpapers/).
 2. Choose **Windows** or **macOS**.
 3. Pick one of 5 Roman Space Telescope images or upload your own photo.
 4. Install:
