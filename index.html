@@ -78,6 +78,27 @@
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0;
     background: var(--panel2); border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; transition: .25s; pointer-events: none; }
   .toast.show { opacity: 1; transform: translateX(-50%); }
+  .flow { display: grid; gap: 12px; }
+  .row { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+  .row > div { min-width: 0; }
+  .row .n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    background: rgba(242,166,90,.12); color: var(--accent); border: 1px solid rgba(242,166,90,.35); margin-top: 2px; }
+  .row .n.auto { background: rgba(95,211,154,.1); color: var(--ok); border-color: rgba(95,211,154,.35); }
+  .row p { margin: 4px 0 8px; }
+  .tag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; }
+  .tag.you { background: rgba(242,166,90,.14); color: var(--accent); }
+  .tag.auto { background: rgba(95,211,154,.12); color: var(--ok); }
+  .btn.small { padding: 7px 12px; font-size: 14px; }
+  .cmd { background: #05060a; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .cmd-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--line);
+    background: #0b0d14; font-size: 13px; color: var(--muted); }
+  .cmd pre { margin: 0; padding: 14px 16px; font: 14px/1.6 Consolas, "Cascadia Mono", Menlo, monospace; color: #f2c27a; white-space: pre-wrap; word-break: break-all; }
+  details { margin-top: 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; }
+  details summary { cursor: pointer; color: var(--accent2); font-size: 14.5px; }
+  details ol.how { font-size: 14.5px; }
+  .result { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: rgba(95,211,154,.07);
+    border: 1px solid rgba(95,211,154,.3); color: #bfeed6; font-size: 14.5px; }
+  .fallback { margin-top: 12px; font-size: 14px; color: var(--muted); }
   @media (max-width: 560px) { .os { grid-template-columns: 1fr; } header { flex-direction: column-reverse; } }
 </style>
 </head>
@@ -209,6 +230,56 @@
       tech: "Needs internet: image tiles stream from NASA/STScI servers."
     }
   };
+
+
+  var MAC_STORE = "macappstore://apps.apple.com/app/id1494023538";
+  var EXTRA = {
+    uk: {
+      winCmdTitle: "Скопіюйте команду",
+      winRun: "Натисніть <kbd>Win</kbd>, введіть <b>PowerShell</b>, відкрийте його, вставте команду (<kbd>Ctrl</kbd>+<kbd>V</kbd>) і натисніть <kbd>Enter</kbd>",
+      winAuto: "Lively встановиться (якщо його ще немає), шпалери завантажаться, з'являться на робочому столі, а керування мишею ввімкнеться",
+      winDone: "Готово: згорніть вікна (<kbd>Win</kbd>+<kbd>D</kbd>) і клацайте по вільному місці робочого столу, щоб наближати.",
+      whatDoes: "Що робить команда?",
+      whatList: [
+        "Якщо <b>Lively Wallpaper</b> ще не встановлений, встановлює справжній Lively від rocksdanister через вбудований у Windows менеджер програм winget.",
+        "Завантажує вибрані шпалери з цього сайту в бібліотеку Lively.",
+        "Робить резервні копії налаштувань Lively, ставить шпалери на робочий стіл і вмикає керування мишею (<b>Wallpaper Input → Mouse</b>).",
+        "Перезапускає Lively. Більше нічого на комп'ютері не змінює."
+      ],
+      viewScript: "Переглянути повний текст скрипта",
+      noCmd: "Не хочете запускати команди?",
+      noCmdDo: "Завантажте пакет для Lively і перетягніть його у вікно програми.",
+      you: "ви", auto: "автоматично", once: "один раз",
+      copyCmd: "Скопіювати", cmdCopied: "Команду скопійовано",
+      macInstall: "Встановити Plash з App Store", macStep1: "Встановіть Plash", macStep2: "Додайте шпалери", macStep2c: "Завантажте файл шпалер і додайте його в Plash: <b>Add Website</b> → виберіть цей файл",
+      macStep3: "Увімкніть наближення", macOn: "Увімкнути Browsing Mode", macOff: "Вимкнути (повернути іконки)",
+      macToggleNote: "Обидві кнопки перемикають один і той самий режим. Поки Browsing Mode увімкнений, на іконки робочого столу клацнути не можна.",
+      macDone: "Готово: наближайте колесом, трекпадом (щипок) або кліком."
+    },
+    en: {
+      winCmdTitle: "Copy the command",
+      winRun: "Press <kbd>Win</kbd>, type <b>PowerShell</b>, open it, paste the command (<kbd>Ctrl</kbd>+<kbd>V</kbd>) and press <kbd>Enter</kbd>",
+      winAuto: "Lively gets installed (if needed), the wallpaper is downloaded and applied, and mouse control is switched on",
+      winDone: "Done: minimise windows (<kbd>Win</kbd>+<kbd>D</kbd>) and click an empty spot on the desktop to zoom in.",
+      whatDoes: "What does the command do?",
+      whatList: [
+        "If <b>Lively Wallpaper</b> is not installed, installs the real Lively by rocksdanister with winget, the package manager built into Windows.",
+        "Downloads the chosen wallpaper from this site into Lively's library.",
+        "Backs up Lively's settings, applies the wallpaper and turns on mouse control (<b>Wallpaper Input → Mouse</b>).",
+        "Restarts Lively. Nothing else on your computer is changed."
+      ],
+      viewScript: "View the full script",
+      noCmd: "Rather not run commands?",
+      noCmdDo: "Download the Lively package and drag it into the Lively window.",
+      you: "you", auto: "automatic", once: "once",
+      copyCmd: "Copy", cmdCopied: "Command copied",
+      macInstall: "Get Plash from the App Store", macStep1: "Install Plash", macStep2: "Add the wallpaper", macStep2c: "Download the wallpaper file and add it in Plash: <b>Add Website</b> → pick that file",
+      macStep3: "Turn on zooming", macOn: "Turn on Browsing Mode", macOff: "Turn off (desktop icons back)",
+      macToggleNote: "Both buttons toggle the same mode. While Browsing Mode is on, desktop icons can't be clicked.",
+      macDone: "Done: zoom with the wheel, trackpad (pinch) or a click."
+    }
+  };
+  Object.keys(EXTRA).forEach(function (l) { Object.keys(EXTRA[l]).forEach(function (k) { I18N[l][k] = EXTRA[l][k]; }); });
 
   var state = { lang: "uk", os: null, sel: null, custom: null };
   try { state.lang = localStorage.getItem("sw-lang") || ((navigator.language || "").slice(0, 2) === "uk" ? "uk" : "en"); } catch (e) {}
@@ -411,23 +482,49 @@
     var p = $("#panel");
     if (!state.os || !state.sel) { p.innerHTML = "<p class='placeholder'>" + esc(state.os ? t("pickImg") : t("pickFirst")) + "</p>"; return; }
     var custom = state.sel === "custom";
-    var h = "<h3 style='margin:0 0 10px'>" + esc(selectedTitle()) + "</h3><div class='actions'>";
-    if (state.os === "win") {
-      h += "<button class='btn primary' id='aMain'>⬇ " + esc(t("winDl")) + "</button>";
-      if (!custom) h += "<button class='btn ghost' id='aCopy'>🔗 " + esc(t("copy")) + "</button>";
-    } else {
-      if (custom) h += "<button class='btn primary' id='aMain'>⬇ " + esc(t("macDl")) + "</button>";
-      else h += "<a class='btn primary' id='aPlash' href='plash:add?url=" + encodeURIComponent(hostedUrl()) +
-                "&title=" + encodeURIComponent(selectedTitle()) + "'>＋ " + esc(t("macAdd")) + "</a>";
+    var h = "<h3 style='margin:0 0 14px'>" + esc(selectedTitle()) + "</h3>";
+    function row(n, body, auto) {
+      return "<div class='row'><div class='n" + (auto ? " auto" : "") + "'>" + n + "</div><div>" + body + "</div></div>";
     }
-    h += "<button class='btn ghost' id='aPrev'>👁 " + esc(t("preview")) + "</button></div>";
+    function tag(k) { return " <span class='tag " + (k === "auto" ? "auto" : "you") + "'>" + esc(t(k)) + "</span>"; }
+    var prev = "<button class='btn ghost' id='aPrev'>👁 " + esc(t("preview")) + "</button>";
 
-    if (state.os === "win") {
+    if (state.os === "win" && !custom) {
+      var cmd = "$img='" + state.sel + "'; irm " + new URL("install.ps1", location.href).toString() + " | iex";
+      h += "<div class='flow'>";
+      h += row("1", "<p>" + esc(t("winCmdTitle")) + tag("you") + "</p>" +
+        "<div class='cmd'><div class='cmd-head'><span>PowerShell</span><button class='btn ghost small' id='aCopyCmd'>📋 " + esc(t("copyCmd")) + "</button></div>" +
+        "<pre id='cmdText'>" + esc(cmd) + "</pre></div>" +
+        "<details><summary>" + esc(t("whatDoes")) + "</summary>" + list(t("whatList")) +
+        "<p style='margin:6px 0 4px;font-size:14px'><a href='install.ps1' target='_blank' rel='noopener'>" + esc(t("viewScript")) + "</a></p></details>");
+      h += row("2", "<p>" + t("winRun") + tag("you") + "</p>");
+      h += row("✓", "<p>" + esc(t("winAuto")) + tag("auto") + "</p>", true);
+      h += "</div>";
+      h += "<div class='result'>" + t("winDone") + "</div>";
+      h += "<div class='actions' style='margin-top:14px'>" + prev + "</div>";
+      h += "<p class='fallback'>" + esc(t("noCmd")) + " <a href='#' id='aMain'>" + esc(t("noCmdDo")) + "</a></p>";
+      h += "<div class='note warn'>" + t("winWarn") + "</div>";
+    } else if (state.os === "win") {
+      h += "<div class='actions'><button class='btn primary' id='aMain'>⬇ " + esc(t("winDl")) + "</button>" + prev + "</div>";
       h += list(t("winSteps"));
-      if (!custom) h += "<div class='note info'>" + t("winAlt") + "</div>";
       h += "<div class='note warn'>" + t("winWarn") + "</div>";
     } else {
-      h += list(custom ? t("macCustomSteps") : t("macSteps"));
+      h += "<div class='flow'>";
+      h += row("1", "<p>" + esc(t("macStep1")) + tag("you") + " <span class='muted' style='font-size:14px'>(" + esc(t("once")) + ")</span></p>" +
+        "<a class='btn ghost' href='" + MAC_STORE + "'>⬇ " + esc(t("macInstall")) + "</a>");
+      if (custom) {
+        h += row("2", "<p>" + t("macStep2c") + tag("you") + "</p><button class='btn primary' id='aMain'>⬇ " + esc(t("macDl")) + "</button>");
+      } else {
+        h += row("2", "<p>" + esc(t("macStep2")) + tag("you") + "</p><a class='btn primary' id='aPlash' href='plash:add?url=" +
+          encodeURIComponent(hostedUrl()) + "&title=" + encodeURIComponent(selectedTitle()) + "'>＋ " + esc(t("macAdd")) + "</a>");
+      }
+      h += row("3", "<p>" + esc(t("macStep3")) + tag("you") + "</p><div class='actions'>" +
+        "<a class='btn ghost' href='plash:toggle-browsing-mode'>🔍 " + esc(t("macOn")) + "</a>" +
+        "<a class='btn ghost' href='plash:toggle-browsing-mode'>🖱 " + esc(t("macOff")) + "</a></div>" +
+        "<p class='muted' style='font-size:14px;margin:6px 0 0'>" + esc(t("macToggleNote")) + "</p>");
+      h += "</div>";
+      h += "<div class='result'>" + esc(t("macDone")) + "</div>";
+      h += "<div class='actions' style='margin-top:14px'>" + prev + "</div>";
     }
     h += "<p class='muted' style='margin:14px 0 0;font-size:14px'>" + t("controls") + "</p>";
     if (custom) {
@@ -440,8 +537,12 @@
     p.innerHTML = h;
 
     var main = $("#aMain");
-    if (main) main.onclick = function () { state.os === "win" ? downloadLively(main) : downloadHtml(main); };
-    if ($("#aCopy")) $("#aCopy").onclick = copyLink;
+    if (main) main.onclick = function (e) { e.preventDefault(); state.os === "win" ? downloadLively(main) : downloadHtml(main); };
+    if ($("#aCopyCmd")) $("#aCopyCmd").onclick = function () {
+      var txt = $("#cmdText").textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(
+        function () { toast(t("cmdCopied")); }, function () { prompt("", txt); });
+    };
     $("#aPrev").onclick = openPreview;
   }
 
