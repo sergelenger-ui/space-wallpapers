@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Space Wallpaper</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+  #viewer { position: fixed; inset: 0; background: #000; }
+  #hint {
+    position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%);
+    color: rgba(255,255,255,.85); font: 14px/1.4 "Segoe UI", -apple-system, sans-serif;
+    background: rgba(0,0,0,.55); padding: 8px 16px; border-radius: 20px;
+    pointer-events: none; transition: opacity 1.5s; white-space: nowrap;
+  }
+  #error {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    color: #ccc; font: 16px/1.5 "Segoe UI", -apple-system, sans-serif; text-align: center; padding: 20px;
+  }
+</style>
+<!-- WP-CONFIG: replaced with an inline config in downloaded wallpapers -->
+<script id="wp-config">window.WP_CONFIG = null;</script>
+<!-- WP-GALLERY -->
+<script src="gallery.js"></script>
+<!-- /WP-GALLERY -->
+</head>
+<body>
+<div id="viewer"></div>
+<div id="hint"></div>
+<div id="error"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/openseadragon/4.1.0/openseadragon.min.js"></script>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var cfg = window.WP_CONFIG;
+  if (!cfg && window.GALLERY) {
+    var id = params.get("img") || "orion";
+    var g = window.GALLERY.filter(function (x) { return x.id === id; })[0] || window.GALLERY[0];
+    cfg = { title: g.title, dzi: g.dzi, margins: g.margins };
+  }
+  var lang = params.get("lang") || (cfg && cfg.lang) || ((navigator.language || "").slice(0, 2) === "uk" ? "uk" : "en");
+  document.documentElement.lang = lang;
+
+  var T = {
+    uk: { hint: "Клік: наблизити · подвійний клік: віддалити · перетягування: рухати · затиснути: весь знімок",
+          err: "Не вдалося завантажити зображення. Перевірте підключення до інтернету." },
+    en: { hint: "Click: zoom in · double-click: zoom out · drag: move · hold: whole image",
+          err: "Could not load the image. Check your internet connection." }
+  }[lang === "uk" ? "uk" : "en"];
+
+  if (!cfg) { showError(); return; }
+  document.title = (cfg.title && (cfg.title[lang] || cfg.title.en)) || "Space Wallpaper";
+  document.getElementById("hint").textContent = T.hint;
+
+  function showError() {
+    var e = document.getElementById("error");
+    e.textContent = T.err; e.style.display = "flex";
+  }
+
+  var ZOOM_IN = 1.8, ZOOM_OUT = 2.5, DOUBLE_MS = 280, HOLD_MS = 650, IDLE_MS = 180000;
+
+  var tileSource;
+  if (cfg.dzi) {
+    var d = cfg.dzi;
+    tileSource = { Image: {
+      xmlns: "http://schemas.microsoft.com/deepzoom/2008",
+      Url: d.url, Format: d.format, Overlap: String(d.overlap), TileSize: String(d.tileSize),
+      Size: { Width: String(d.width), Height: String(d.height) } } };
+  } else {
+    tileSource = { type: "image", url: cfg.image };
+  }
+
+  var viewer = OpenSeadragon({
+    id: "viewer",
+    tileSources: tileSource,
+    showNavigationControl: false,
+    showNavigator: false,
+    visibilityRatio: 0,
+    constrainDuringPan: false,
+    maxZoomPixelRatio: cfg.dzi ? 2 : 4,
+    zoomPerScroll: 1.3,
+    animationTime: 1.0,
+    springStiffness: 6,
+    blendTime: 0.3,
+    gestureSettingsMouse: { scrollToZoom: true, clickToZoom: false, dblClickToZoom: false, flickEnabled: true }
+  });
+
+  var m = cfg.margins || [0, 0, 0, 0];
+  var SAFE = null, minZoom = 1;
+
+  function setSafe() {
+    var size = viewer.world.getItemAt(0).getContentSize();
+    var aspectH = size.y / size.x;
+    SAFE = new OpenSeadragon.Rect(m[0], m[1], 1 - m[0] - m[2], aspectH - m[1] - m[3]);
+  }
+
+  function homeRect() {
+    var c = viewer.viewport.getContainerSize();
+    var a = c.x / c.y, w, h;
+    if (SAFE.width / SAFE.height > a) { h = SAFE.height; w = h * a; } else { w = SAFE.width; h = w / a; }
+    return new OpenSeadragon.Rect(SAFE.x + (SAFE.width - w) / 2, SAFE.y + (SAFE.height - h) / 2, w, h);
+  }
+
+  function goHome(immediate) {
+    if (!SAFE) return;
+    var r = homeRect();
+    minZoom = 1 / r.width;
+    viewer.viewport.minZoomLevel = minZoom;
+    viewer.viewport.fitBounds(r, immediate);
+  }
+
+  function clamp() {
+    if (!SAFE) return;
+    var vp = viewer.viewport;
+    if (vp.getZoom() < minZoom * 0.999) { goHome(false); return; }
+    var b = vp.getBounds(), dx = 0, dy = 0;
+    if (b.x < SAFE.x) dx = SAFE.x - b.x;
+    else if (b.x + b.width > SAFE.x + SAFE.width) dx = (SAFE.x + SAFE.width) - (b.x + b.width);
+    if (b.y < SAFE.y) dy = SAFE.y - b.y;
+    else if (b.y + b.height > SAFE.y + SAFE.height) dy = (SAFE.y + SAFE.height) - (b.y + b.height);
+    if (Math.abs(dx) > 1e-6 || Math.abs(dy) > 1e-6) vp.panBy(new OpenSeadragon.Point(dx, dy));
+  }
+
+  // Automatic detection of black mosaic edges from the smallest whole-image tile.
+  // Needs CORS on the tile server; if it is not allowed, the configured margins are used.
+  function detectEdges(done) {
+    if (!cfg.dzi) return done();
+    var d = cfg.dzi;
+    var k = Math.max(0, Math.ceil(Math.log2(Math.max(d.width, d.height) / d.tileSize)));
+    var level = Math.ceil(Math.log2(Math.max(d.width, d.height))) - k;
+    var img = new Image();
+    img.crossOrigin = "anonymous";
+    var finished = false;
+    var timer = setTimeout(function () { if (!finished) { finished = true; done(); } }, 4000);
+    img.onerror = function () { if (!finished) { finished = true; clearTimeout(timer); done(); } };
+    img.onload = function () {
+      if (finished) return;
+      finished = true; clearTimeout(timer);
+      try {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        var ctx = cv.getContext("2d"); ctx.drawImage(img, 0, 0);
+        var px = ctx.getImageData(0, 0, w, h).data;
+        var black = function (x, y) { var i = (y * w + x) * 4; return px[i] + px[i + 1] + px[i + 2] < 9; };
+        var L = 0, T = 0, R = w, B = h, guard = w + h;
+        while (guard-- > 0 && R - L > w * 0.5 && B - T > h * 0.5) {
+          var f = { t: 0, b: 0, l: 0, r: 0 }, x, y;
+          for (x = L; x < R; x++) { if (black(x, T)) f.t++; if (black(x, B - 1)) f.b++; }
+          for (y = T; y < B; y++) { if (black(L, y)) f.l++; if (black(R - 1, y)) f.r++; }
+          f.t /= (R - L); f.b /= (R - L); f.l /= (B - T); f.r /= (B - T);
+          var worst = Object.keys(f).sort(function (a, b) { return f[b] - f[a]; })[0];
+          if (f[worst] <= 0.01) break;
+          if (worst === "t") T++; else if (worst === "b") B--; else if (worst === "l") L++; else R--;
+        }
+        // one pixel of padding on every trimmed side, then convert to fractions of the image width
+        if (L > 0) L++; if (T > 0) T++; if (R < w) R--; if (B < h) B--;
+        var sy = (d.height / d.width) / h;
+        m = [L / w, T * sy, (w - R) / w, (h - B) * sy];
+      } catch (e) { /* canvas tainted: keep configured margins */ }
+      done();
+    };
+    img.src = d.url + level + "/0_0." + d.format;
+  }
+
+  var opened = false, edgesDone = false;
+  function ready() { if (opened && edgesDone) { setSafe(); goHome(true); } }
+  viewer.addHandler("open", function () { opened = true; ready(); });
+  viewer.addHandler("open-failed", showError);
+  detectEdges(function () { edgesDone = true; ready(); });
+
+  window.addEventListener("resize", function () { setTimeout(function () { goHome(true); }, 100); });
+  viewer.addHandler("canvas-scroll", function () { setTimeout(clamp, 50); resetIdle(); });
+
+  function zoomAt(pixel, factor) {
+    var vp = viewer.viewport, p = vp.pointFromPixel(pixel), target = vp.getZoom() * factor;
+    if (target <= minZoom * 1.001) { goHome(false); return; }
+    vp.zoomTo(Math.min(target, vp.getMaxZoom()), p);
+    setTimeout(clamp, 50);
+  }
+
+  var clickTimer = null, holdTimer = null, holdFired = false;
+  viewer.addHandler("canvas-click", function (e) {
+    e.preventDefaultAction = true;
+    if (!e.quick || holdFired) return;
+    var pos = e.position;
+    if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; zoomAt(pos, 1 / ZOOM_OUT); }
+    else clickTimer = setTimeout(function () { clickTimer = null; zoomAt(pos, ZOOM_IN); }, DOUBLE_MS);
+    resetIdle();
+  });
+  viewer.addHandler("canvas-press", function () {
+    holdFired = false; clearTimeout(holdTimer);
+    holdTimer = setTimeout(function () { holdFired = true; goHome(false); }, HOLD_MS);
+  });
+  viewer.addHandler("canvas-drag", function () { clearTimeout(holdTimer); resetIdle(); });
+  viewer.addHandler("canvas-release", function () {
+    clearTimeout(holdTimer);
+    setTimeout(function () { holdFired = false; clamp(); }, 50);
+  });
+  document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  setTimeout(function () { document.getElementById("hint").style.opacity = 0; }, 8000);
+
+  var idle;
+  function resetIdle() { clearTimeout(idle); idle = setTimeout(function () { goHome(false); }, IDLE_MS); }
+  resetIdle();
+})();
+</script>
+</body>
+</html>
